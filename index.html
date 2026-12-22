@@ -42,8 +42,19 @@ body{display:flex;flex-direction:column}#feed{flex:none;width:100%;max-height:40
 #play{background:var(--ac);color:var(--card)}
 #prev{order:1}#play{order:2}#next{order:3}#sp{order:4}#ulang{order:5}#pr{order:6}
 @container (min-width:780px){#bar{grid-template-columns:repeat(6,auto);width:max-content}#bar button{padding:10px 14px}#zona{bottom:88px!important}}
+#v{position:absolute;inset:0;overflow:hidden}#card{z-index:3}
+@media(max-aspect-ratio:6/5){
+html,body{height:100dvh}body{overflow-y:auto}
+#s{display:contents;container-type:normal;--zb:8px}
+#card,#bar{position:static;transform:none;margin:6px 8px}
+#card{order:1;width:auto;padding:8px 12px}#card h1{font-size:1rem;margin:0}#card p{font-size:.88rem;line-height:1.4}#tahap{margin-bottom:4px}#dots{margin-bottom:4px}
+#v{order:2;position:relative;inset:auto;flex:1 1 0;min-height:170px}
+#feed{order:3;max-height:24dvh;width:100%}
+#bar{order:4;width:auto;position:sticky;bottom:6px}
+}
 </style></head><body>
 <div id="s"><div id="card" aria-live="polite"><div id="tahap"><span>Rekam</span><span>Kenali</span><span>Catat</span><span>Lihat</span></div><div id="dots"></div><div id="pb"><div id="prog"></div></div><small id="no"></small><h1 id="h"></h1><p id="d"></p></div>
+<div id="v"></div>
 <div id="bar"><button id="prev">Kembali</button><button id="play">Putar</button><button id="next">Lanjut</button><button id="sp" aria-label="Ubah kecepatan">Normal</button><button id="pr">Presentasi</button><button id="ulang">Ulang</button></div></div><canvas id="feed" width="640" height="400" aria-label="Proses deteksi dari CCTV"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -97,7 +108,7 @@ $('prev').onclick=()=>{stop();i--;show()};$('next').onclick=()=>{stop();i++;show
 $('play').onclick=()=>{if(timer)return stop();if(i==S.length-1)i=0;show();$('play').textContent='Jeda';$('play').classList.add('jalan');timer=setInterval(()=>{if((performance.now()-t0)*sp>=10000){i=(i+1)%S.length;show()}},200)};
 $('sp').onclick=()=>{const old=sp;sp=sp==1?2:sp>1?.5:1;t0=performance.now()-(performance.now()-t0)*old/sp;$('sp').textContent=sp==1?'Normal':sp>1?'Cepat 2×':'Lambat ½×'};
 try{
-const T=THREE,el=$('s'),R=new T.WebGLRenderer({antialias:true,alpha:true}),W3=new T.Scene(),C=new T.PerspectiveCamera(40,1,.1,100);
+const T=THREE,el=$('v'),R=new T.WebGLRenderer({antialias:true,alpha:true}),W3=new T.Scene(),C=new T.PerspectiveCamera(40,1,.1,100);
 R.setPixelRatio(Math.min(devicePixelRatio,2));el.prepend(R.domElement);
 const l=new T.DirectionalLight(0xffffff,.7);l.position.set(3,9,6);W3.add(l,new T.AmbientLight(0xffffff,.55));
 const M=c=>new T.MeshLambertMaterial({color:c}),add=(g,geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
@@ -136,8 +147,9 @@ feed();
 sn.position.x=i?0:-2.2+2.2*Math.min(1,((now||0)-t0)*sp/3500);
 sn.children.forEach((o,n)=>o.position.y=i?0:Math.abs(Math.sin((now||0)*sp/160+n))*.12);
 pk.position.set(a[0]+(b[0]-a[0])*u,1.2+Math.sin(u*Math.PI)*1.2,a[1]+(b[1]-a[1])*u);pk.visible=m>0&&v<m;pk.rotation.y=v*4;
-const d=Math.max(15,9.5/(.364*C.aspect));
-C.position.set(0,d*.65,d*.85);C.lookAt(0,1.6,-1);R.render(W3,C);
+const mob=C.aspect<1.2,ns=p.map(n=>Q[n]),mx=ns.reduce((s,a)=>s+a[0],0)/ns.length,mz=ns.reduce((s,a)=>s+a[1],0)/ns.length,sp2=Math.max(...ns.map(a=>Math.abs(a[0]-mx)))+Math.max(...ns.map(a=>Math.abs(a[1]-mz)))*.5;
+const d=mob?Math.max(9,(sp2+3.2)/(.364*C.aspect)):Math.max(15,9.5/(.364*C.aspect)),tg=mob?new T.Vector3(mx,1.2,mz):new T.Vector3(0,1.6,-1),cp=mob?new T.Vector3(mx,d*.62,mz+d*.85):new T.Vector3(0,d*.65,d*.85);
+cam.lerp(cp,.06);look.lerp(tg,.06);C.position.copy(cam);C.lookAt(look);R.render(W3,C);
 zl[0].id='zona';Object.assign(zl[0].style,{left:'12px',bottom:'var(--zb)',transform:'none',borderLeft:'14px solid #2fa37c'});
 [[2,-1]].forEach(([x,z])=>{const q=new T.Vector3(x,0,z).project(C);zl[1].style.left=(q.x+1)/2*w+'px';zl[1].style.top=(1-q.y)/2*h+'px'});
 kabel.forEach(([a,b,o])=>{const x=p.indexOf(a),y=p.indexOf(b),on=x>=0&&y>=0&&Math.abs(x-y)==1;o.material.color.set(on?0xffc43d:0x2b7fd9);o.scale.y=1});
